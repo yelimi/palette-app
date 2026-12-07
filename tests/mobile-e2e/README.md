@@ -84,58 +84,101 @@ driver.find_element(AppiumBy.ANDROID_UIAUTOMATOR, 'new UiSelector().resourceId("
 
 ```
 tests/mobile-e2e/
-├── conftest.py        Appium 연결과 앱 준비
-├── pages/             화면별 Page Object
-│   ├── base_page.py       공통 기능 (요소 찾기, 기다리기, Alert 처리)
-│   ├── home_page.py
-│   ├── login_page.py
-│   └── ...
-└── test_*.py          기능별 테스트
+├── conftest.py          Appium 연결, 테스트마다 앱 초기화
+├── pages/               화면별 Page Object
+│   ├── base_page.py         공통 동작 (찾기, 누르기, 입력, 기다리기)
+│   ├── tab_bar.py           하단 탭 바
+│   └── home_page.py         홈 화면
+├── test_entry.py        앱 진입 테스트 (TC1)
+└── requirements.txt     테스트용 패키지
 ```
 
-### conftest.py: 테스트를 돌리기 위한 준비
-
-- **capabilities**: "어떤 기기에서, 어떤 앱을, 어떤 드라이버로" 테스트할지 Appium 서버에 알려 주는 설정입니다.
-  예: 기기 `emulator-5554`, 앱 `com.anonymous.paletteapp`, 드라이버 `UiAutomator2`
-- **fixture**: 테스트 함수가 `driver`를 인자로 받으면, 연결과 종료는 pytest가 처리합니다. API 테스트의 `client` fixture와 같은 개념입니다.
-- **테스트마다 앱 초기화**: 앞 테스트의 로그인 상태가 다음 테스트에 남으면 결과가 실행 순서에 따라 달라집니다. 그래서 테스트마다 앱 데이터를 지우고 새로 시작합니다.
-
-### pages/: Page Object 패턴
-
-화면 하나를 클래스 하나로 만들고, "이 화면에 어떤 요소가 있고 무엇을 할 수 있는지"를 모아 둡니다.
-
-```python
-class LoginPage(BasePage):
-    EMAIL = (AppiumBy.ID, "login-email")      # 요소를 어떻게 찾는지
-
-    def login(self, email, password):         # 이 화면에서 할 수 있는 동작
-        self.type(self.EMAIL, email)
-        ...
-```
-
-- 테스트 코드에는 `login_page.login(...)`처럼 무엇을 하는지만 남습니다.
-- 화면이 바뀌면 `pages/`만 고치고 테스트 코드는 그대로 둡니다.
-
-### 기다리기
-
-모바일 테스트가 가끔 실패하는(flaky) 가장 흔한 원인은 화면이 뜨기 전에 요소를 누르는 것입니다.
-고정 시간(`sleep`)을 기다리지 않고, "요소가 나타날 때까지 기다렸다가 누르기"(`WebDriverWait`)를 `base_page.py`에 공통으로 둡니다.
-
-### test_*.py: 실제 테스트
-
-시트의 케이스 하나가 테스트 함수 하나입니다. 함수 이름에 TC 번호를 넣어 시트와 코드를 바로 연결합니다.
-
-```python
-def test_TC1_guest_launch_shows_home(driver):
-    home = HomePage(driver)
-    assert home.is_displayed()
-```
-
-### 실행 흐름
+실행 흐름은 다음과 같습니다.
 
 ```
 Appium 서버 켜기 → pytest 실행 → conftest가 앱 초기화 → 테스트 함수 → Page Object → 결과
 ```
+
+### conftest.py
+
+pytest가 테스트 전에 자동으로 읽는 설정 파일입니다. 테스트에 필요한 준비물(fixture)을 정의합니다.
+
+**`driver` fixture: Appium 연결**
+
+- **capabilities**: "어떤 기기에서, 어떤 앱을, 어떤 드라이버로" 테스트할지 Appium 서버에 알려 주는 설정입니다.
+
+  | 설정 | 값 | 의미 |
+  |------|-----|------|
+  | `device_name` | `emulator-5554` | 테스트할 기기 (환경 변수 `ANDROID_DEVICE`로 변경 가능) |
+  | `app_package` | `com.anonymous.paletteapp` | 테스트할 앱 |
+  | `app_activity` | `.MainActivity` | 앱을 열 때 실행할 화면 |
+  | `no_reset` | `True` | Appium이 앱을 초기화하지 않음 (초기화는 `fresh_app`에서 직접 함) |
+  | `auto_grant_permissions` | `True` | 갤러리, 카메라 권한을 자동 허용. 권한 거부 테스트(TC25~26)는 따로 설정 |
+
+- **`scope="session"`**: 연결은 전체 테스트에서 한 번만 만들어 재사용합니다. 연결에 몇 초씩 걸려서 테스트마다 새로 연결하면 느려집니다.
+- 테스트 함수가 `driver`를 인자로 받기만 하면 연결과 종료는 pytest가 처리합니다. API 테스트의 `client` fixture와 같은 개념입니다.
+
+**`fresh_app` fixture: 테스트마다 앱 초기화**
+
+- `autouse=True`라서 모든 테스트 전에 자동으로 실행됩니다.
+- 앱 종료 → 앱 데이터 삭제(로그인 토큰 포함) → 앱 실행 순서로 진행합니다.
+- 각 테스트가 항상 "앱을 처음 설치한 상태"에서 시작합니다. 앞 테스트의 로그인 상태가 남으면 결과가 실행 순서에 따라 달라지기 때문입니다.
+
+### pages/base_page.py
+
+모든 화면이 함께 쓰는 동작을 모은 부모 클래스입니다.
+
+| 이름 | 하는 일 |
+|------|---------|
+| `by_id(test_id)` | testID로 요소를 찾는 locator를 만듦. 찾는 방법과 찾을 값을 한 쌍으로 묶음 |
+| `find(locator)` | 요소가 화면에 보일 때까지 최대 10초 기다린 뒤 돌려줌 |
+| `tap(locator)` | 요소를 누를 수 있을 때까지 기다린 뒤 누름 |
+| `type(locator, text)` | 입력창을 비우고 글자를 입력 |
+| `text_of(locator)` | 요소의 글자를 읽음 |
+| `is_displayed(locator)` | 기다려도 안 보이면 오류 대신 `False`. "로그인 화면이 안 뜨는지" 같은 확인에 씀 |
+| `wait_until_gone(locator)` | 요소가 사라질 때까지 기다림 |
+| `wait_for_splash_to_finish()` | 로고 화면이 사라질 때까지 기다림 |
+
+**기다리기를 공통으로 두는 이유**
+
+모바일 테스트가 가끔 실패하는(flaky) 가장 흔한 원인은 화면이 뜨기 전에 요소를 누르는 것입니다.
+모든 동작이 `WebDriverWait`로 요소가 준비될 때까지 기다립니다. 화면이 1초 만에 뜨면 1초만 기다리고 바로 진행합니다.
+`sleep(5)`처럼 고정 시간을 쓰면 느릴 때는 실패하고 빠를 때는 시간을 낭비합니다.
+
+**공통 기능을 한 곳에 두는 이유**
+
+처음 TC1을 실행했을 때 `AppiumBy.ID`로는 요소를 찾지 못해 실패했습니다(7. 문제 해결 기록 참고).
+모든 Page Object가 `by_id()`를 쓰기 때문에, 이 함수 하나만 고쳐서 전체를 해결했습니다.
+
+### pages/tab_bar.py, pages/home_page.py: Page Object
+
+화면 하나를 클래스 하나로 만들고, "이 화면에 어떤 요소가 있고 무엇을 할 수 있는지"를 모아 둡니다.
+
+```python
+class HomePage(BasePage):
+    SCREEN = by_id("home-screen")           # 요소를 어떻게 찾는지
+    FIND_COLOR = by_id("home-find-color")
+
+    def tap_find_color(self):               # 이 화면에서 할 수 있는 동작
+        self.tap(self.FIND_COLOR)
+```
+
+- 테스트 코드에는 `home.tap_find_color()`처럼 무엇을 하는지만 남습니다.
+- 화면이 바뀌면 `pages/`만 고치고 테스트 코드는 그대로 둡니다.
+- **TabBar**: 하단 탭 바는 모든 화면에 있어서 따로 뺐습니다. `TabBar(driver).go("장바구니")` 한 줄로 탭을 옮깁니다.
+  `label_of()`는 탭 버튼 안에 실제로 보이는 글자를 읽습니다. 탭 ID만 확인하면 글자가 잘못 나와도 통과해 버리기 때문입니다.
+
+### test_entry.py: 실제 테스트
+
+시트의 케이스 하나가 테스트 함수 하나입니다. 함수 이름에 TC 번호를 넣어 시트와 코드를 바로 연결합니다(API 테스트와 같은 방식).
+
+TC1은 시트의 기대 결과를 하나씩 확인합니다.
+
+| 기대 결과 | 확인하는 코드 |
+|-----------|---------------|
+| 로고 화면 뒤 홈 화면 표시 | `wait_for_splash_to_finish()` 후 `is_loaded()` |
+| 로그인 화면으로 이동하지 않음 | `login-email`이 1초 안에 보이지 않는지 |
+| 하단 탭 5개가 이름과 함께 표시 | 탭마다 버튼이 보이는지, 버튼 안 글자가 맞는지 |
 
 ---
 
