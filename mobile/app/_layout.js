@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
-import { Animated, StyleSheet, View } from 'react-native';
+import { Animated, StyleSheet, View, useWindowDimensions } from 'react-native';
 import { Slot, useRouter, useSegments } from 'expo-router';
 import { AuthProvider, useAuth } from '../src/context/AuthContext';
 import { RecommendationProvider } from '../src/context/RecommendationContext';
@@ -11,6 +11,7 @@ const SPLASH_FADE_MS = 300;
 
 function SplashOverlay({ onFinish }) {
   const opacity = useRef(new Animated.Value(1)).current;
+  const { width, height } = useWindowDimensions();
 
   useEffect(() => {
     const timer = setTimeout(() => {
@@ -24,7 +25,7 @@ function SplashOverlay({ onFinish }) {
   }, [opacity, onFinish]);
 
   return (
-    <Animated.View style={[styles.splash, { opacity }]}>
+    <Animated.View testID="splash-screen" style={[styles.splash, { width, height, opacity }]}>
       <Logo size={52} />
     </Animated.View>
   );
@@ -71,8 +72,13 @@ export default function RootLayout() {
 
 const styles = StyleSheet.create({
   root: { flex: 1, backgroundColor: colors.background },
+  // Android는 elevation이 높은 요소(헤더, 탭 바)를 위에 그리므로 가장 높게 둔다
   splash: {
-    ...StyleSheet.absoluteFillObject,
+    position: 'absolute',
+    top: 0,
+    left: 0,
+    zIndex: 100,
+    elevation: 100,
     backgroundColor: colors.background,
     alignItems: 'center',
     justifyContent: 'center',
