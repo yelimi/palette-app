@@ -51,3 +51,6 @@ backend/__pycache__/
 # pytest
 .pytest_cache/
 report.xml
+
+# 모바일 E2E 테스트 가상환경
+tests/mobile-e2e/.venv/

@@ -180,6 +180,15 @@ Appium 서버 켜기 → pytest 실행 → conftest가 앱 초기화 → 테스�
 | Java | 17 |
 | Appium | 3.x, UiAutomator2 드라이버, Inspector 플러그인 |
 
+### 테스트용 가상환경
+
+모바일 테스트는 서버 코드를 불러오지 않고 앱 화면만 조작하므로, 서버용 `backend/venv`와 분리한 가상환경을 씁니다.
+
+```bash
+python3.11 -m venv tests/mobile-e2e/.venv
+tests/mobile-e2e/.venv/bin/pip install -r tests/mobile-e2e/requirements.txt
+```
+
 ### 앱 실행
 
 ```bash
