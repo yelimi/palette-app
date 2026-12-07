@@ -44,18 +44,18 @@ export default function ProductDetailScreen() {
   if (!product) return null;
 
   return (
-    <View style={styles.container}>
+    <View testID="product-detail-screen" style={styles.container}>
       <ScrollView contentContainerStyle={styles.scroll}>
         <View style={[styles.swatch, { backgroundColor: product.hex }]} />
         <View style={styles.body}>
-          <Text style={styles.meta}>
+          <Text testID="product-detail-meta" style={styles.meta}>
             {product.gender} · {product.category} · {product.subcategory}
           </Text>
-          <Text style={styles.name}>{product.name}</Text>
-          <Text style={styles.price}>{product.price.toLocaleString()}원</Text>
+          <Text testID="product-detail-name" style={styles.name}>{product.name}</Text>
+          <Text testID="product-detail-price" style={styles.price}>{product.price.toLocaleString()}원</Text>
           <View style={styles.colorRow}>
             <View style={[styles.colorDot, { backgroundColor: product.hex }]} />
-            <Text style={styles.colorText}>
+            <Text testID="product-detail-color" style={styles.colorText}>
               {product.color_name} · {product.hex}
             </Text>
           </View>
@@ -63,6 +63,7 @@ export default function ProductDetailScreen() {
       </ScrollView>
       <View style={styles.footer}>
         <AppButton
+          testID="product-add-to-cart"
           title={adding ? '담는 중...' : '장바구니 담기'}
           icon="bag-add-outline"
           onPress={handleAddToCart}

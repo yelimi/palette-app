@@ -19,17 +19,17 @@ export default function HomeScreen() {
   const router = useRouter();
 
   return (
-    <ScrollView contentContainerStyle={styles.container}>
+    <ScrollView testID="home-screen" contentContainerStyle={styles.container}>
       <View style={styles.hero}>
-        <Text style={styles.heroTitle}>사진 한 장으로{'\n'}나에게 어울리는 색 찾기</Text>
+        <Text testID="home-title" style={styles.heroTitle}>사진 한 장으로{'\n'}나에게 어울리는 색 찾기</Text>
         <Text style={styles.heroDesc}>사진 속 대표 색을 분석해 함께 입기 좋은 색과 옷을 추천해 드려요.</Text>
-        <AppButton title="사진으로 색 찾기" icon="camera-outline" onPress={() => router.push('/upload')} />
+        <AppButton testID="home-find-color" title="사진으로 색 찾기" icon="camera-outline" onPress={() => router.push('/upload')} />
       </View>
 
       <Text style={styles.sectionTitle}>오늘의 컬러 조합</Text>
       <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.paletteRow}>
         {TODAY_PALETTES.map((palette) => (
-          <View key={palette.name} style={styles.paletteCard}>
+          <View key={palette.name} testID="home-palette-card" style={styles.paletteCard}>
             <View style={styles.paletteStripes}>
               {palette.hexes.map((hex) => (
                 <View key={hex} style={[styles.stripe, { backgroundColor: hex }]} />
@@ -42,7 +42,7 @@ export default function HomeScreen() {
 
       <Text style={styles.sectionTitle}>이렇게 사용해요</Text>
       {STEPS.map((step, i) => (
-        <View key={step.title} style={styles.step}>
+        <View key={step.title} testID="home-step" style={styles.step}>
           <View style={[styles.stepNumber, { backgroundColor: colors.accents[i] }]}>
             <Text style={styles.stepNumberText}>{i + 1}</Text>
           </View>

@@ -51,13 +51,13 @@ export default function UploadScreen() {
   };
 
   return (
-    <View style={styles.container}>
-      <Text style={styles.title}>어떤 사진의 색을 찾아볼까요?</Text>
+    <View testID="upload-screen" style={styles.container}>
+      <Text testID="upload-title" style={styles.title}>어떤 사진의 색을 찾아볼까요?</Text>
       <Text style={styles.desc}>옷이나 풍경처럼 색이 잘 보이는 사진일수록 정확해요.</Text>
 
-      <Pressable style={styles.dropzone} onPress={pickFromGallery}>
+      <Pressable testID="upload-dropzone" style={styles.dropzone} onPress={pickFromGallery}>
         {imageUri ? (
-          <Image source={{ uri: imageUri }} style={styles.preview} />
+          <Image testID="upload-preview" source={{ uri: imageUri }} style={styles.preview} />
         ) : (
           <View style={styles.placeholder}>
             <Ionicons name="image-outline" size={44} color="#B5B5B0" />
@@ -65,7 +65,7 @@ export default function UploadScreen() {
           </View>
         )}
         {loading && (
-          <View style={styles.loadingOverlay}>
+          <View testID="upload-loading" style={styles.loadingOverlay}>
             <ActivityIndicator size="large" color={colors.onPrimary} />
             <Text style={styles.loadingText}>색을 분석하고 있어요</Text>
           </View>
@@ -73,8 +73,8 @@ export default function UploadScreen() {
       </Pressable>
 
       <View style={styles.buttonRow}>
-        <AppButton title="촬영하기" icon="camera-outline" variant="outline" onPress={takePhoto} style={styles.button} />
-        <AppButton title="앨범에서 선택" icon="images-outline" onPress={pickFromGallery} style={styles.button} />
+        <AppButton testID="upload-camera" title="촬영하기" icon="camera-outline" variant="outline" onPress={takePhoto} style={styles.button} />
+        <AppButton testID="upload-album" title="앨범에서 선택" icon="images-outline" onPress={pickFromGallery} style={styles.button} />
       </View>
     </View>
   );

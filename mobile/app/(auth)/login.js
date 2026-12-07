@@ -31,7 +31,7 @@ export default function LoginScreen() {
   return (
     <View style={styles.container}>
       <Link href="/" replace asChild>
-        <Pressable style={styles.back} hitSlop={8}>
+        <Pressable testID="login-back" style={styles.back} hitSlop={8}>
           <Text style={styles.backText}>← 둘러보기</Text>
         </Pressable>
       </Link>
@@ -42,7 +42,7 @@ export default function LoginScreen() {
       <TextInput
         style={styles.input}
         placeholderTextColor="#A0A09B"
-        placeholder="이메일"
+        testID="login-email" placeholder="이메일"
         autoCapitalize="none"
         keyboardType="email-address"
         value={email}
@@ -51,14 +51,14 @@ export default function LoginScreen() {
       <TextInput
         style={styles.input}
         placeholderTextColor="#A0A09B"
-        placeholder="비밀번호"
+        testID="login-password" placeholder="비밀번호"
         secureTextEntry
         value={password}
         onChangeText={setPassword}
       />
-      <AppButton title={submitting ? '로그인 중...' : '로그인'} onPress={handleSubmit} disabled={submitting} style={styles.submit} />
+      <AppButton testID="login-submit" title={submitting ? '로그인 중...' : '로그인'} onPress={handleSubmit} disabled={submitting} style={styles.submit} />
       <Link href="/register" asChild>
-        <Pressable style={styles.link}>
+        <Pressable testID="login-switch" style={styles.link}>
           <Text style={styles.linkText}>계정이 없으신가요? 회원가입</Text>
         </Pressable>
       </Link>

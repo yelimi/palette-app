@@ -33,7 +33,7 @@ export default function RegisterScreen() {
   return (
     <View style={styles.container}>
       <Link href="/" replace asChild>
-        <Pressable style={styles.back} hitSlop={8}>
+        <Pressable testID="register-back" style={styles.back} hitSlop={8}>
           <Text style={styles.backText}>← 둘러보기</Text>
         </Pressable>
       </Link>
@@ -41,11 +41,11 @@ export default function RegisterScreen() {
         <Logo size={32} />
       </View>
       <Text style={styles.title}>회원가입</Text>
-      <TextInput style={styles.input} placeholderTextColor="#A0A09B" placeholder="이름" value={name} onChangeText={setName} />
+      <TextInput style={styles.input} placeholderTextColor="#A0A09B" testID="register-name" placeholder="이름" value={name} onChangeText={setName} />
       <TextInput
         style={styles.input}
         placeholderTextColor="#A0A09B"
-        placeholder="이메일"
+        testID="register-email" placeholder="이메일"
         autoCapitalize="none"
         keyboardType="email-address"
         value={email}
@@ -54,14 +54,14 @@ export default function RegisterScreen() {
       <TextInput
         style={styles.input}
         placeholderTextColor="#A0A09B"
-        placeholder="비밀번호 (8자 이상)"
+        testID="register-password" placeholder="비밀번호 (8자 이상)"
         secureTextEntry
         value={password}
         onChangeText={setPassword}
       />
-      <AppButton title={submitting ? '가입 중...' : '회원가입'} onPress={handleSubmit} disabled={submitting} style={styles.submit} />
+      <AppButton testID="register-submit" title={submitting ? '가입 중...' : '회원가입'} onPress={handleSubmit} disabled={submitting} style={styles.submit} />
       <Link href="/login" asChild>
-        <Pressable style={styles.link}>
+        <Pressable testID="register-switch" style={styles.link}>
           <Text style={styles.linkText}>이미 계정이 있으신가요? 로그인</Text>
         </Pressable>
       </Link>

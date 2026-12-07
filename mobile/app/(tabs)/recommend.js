@@ -17,11 +17,11 @@ export default function RecommendScreen() {
 
   if (sections.length === 0) {
     return (
-      <View style={styles.empty}>
+      <View testID="recommend-empty" style={styles.empty}>
         <Ionicons name="color-palette-outline" size={56} color="#B5B5B0" />
         <Text style={styles.emptyTitle}>아직 추천받은 색이 없어요</Text>
         <Text style={styles.emptyDesc}>사진을 올리면 어울리는 색과 옷을 추천해 드려요.</Text>
-        <AppButton title="사진 올리러 가기" onPress={() => router.push('/upload')} style={styles.emptyButton} />
+        <AppButton testID="recommend-go-upload" title="사진 올리러 가기" onPress={() => router.push('/upload')} style={styles.emptyButton} />
       </View>
     );
   }
@@ -30,6 +30,7 @@ export default function RecommendScreen() {
 
   return (
     <FlatList
+      testID="recommend-screen"
       data={selected.products}
       keyExtractor={(p) => String(p.id)}
       numColumns={2}
@@ -39,21 +40,22 @@ export default function RecommendScreen() {
         <View>
           {extractedColor && (
             <View style={styles.extracted}>
-              <View style={[styles.extractedSwatch, { backgroundColor: extractedColor }]} />
+              <View testID="recommend-extracted-swatch" style={[styles.extractedSwatch, { backgroundColor: extractedColor }]} />
               <View>
                 <Text style={styles.extractedLabel}>내 사진의 대표 색</Text>
-                <Text style={styles.extractedHex}>{extractedColor}</Text>
+                <Text testID="recommend-extracted-hex" style={styles.extractedHex}>{extractedColor}</Text>
               </View>
             </View>
           )}
 
           <Text style={styles.sectionTitle}>함께 입기 좋은 색</Text>
           <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.chipRow}>
-            {sections.map((section) => {
+            {sections.map((section, index) => {
               const active = section.hex === selected.hex;
               return (
                 <Pressable
                   key={section.hex}
+                  testID={`recommend-color-${index}`}
                   onPress={() => setSelectedHex(section.hex)}
                   style={[styles.chip, active && styles.chipActive]}
                 >
@@ -64,19 +66,19 @@ export default function RecommendScreen() {
             })}
           </ScrollView>
 
-          <Text style={styles.sectionTitle}>
+          <Text testID="recommend-products-title" style={styles.sectionTitle}>
             {selected.color_name} 아이템 <Text style={styles.count}>{selected.products.length}</Text>
           </Text>
         </View>
       }
-      renderItem={({ item: product }) => (
-        <Pressable style={styles.card} onPress={() => router.push(`/product/${product.id}`)}>
+      renderItem={({ item: product, index }) => (
+        <Pressable testID={`product-card-${index}`} style={styles.card} onPress={() => router.push(`/product/${product.id}`)}>
           <View style={[styles.cardSwatch, { backgroundColor: product.hex }]} />
           <View style={styles.cardBody}>
-            <Text style={styles.cardName} numberOfLines={1}>
+            <Text testID="product-card-name" style={styles.cardName} numberOfLines={1}>
               {product.name}
             </Text>
-            <Text style={styles.cardPrice}>{product.price.toLocaleString()}원</Text>
+            <Text testID="product-card-price" style={styles.cardPrice}>{product.price.toLocaleString()}원</Text>
           </View>
         </Pressable>
       )}

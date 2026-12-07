@@ -6,9 +6,9 @@ import Logo from '../../src/components/Logo';
 import AppButton from '../../src/components/AppButton';
 import { colors, radius } from '../../src/theme';
 
-function MenuItem({ icon, label, onPress }) {
+function MenuItem({ icon, label, onPress, testID }) {
   return (
-    <Pressable style={styles.menuItem} onPress={onPress}>
+    <Pressable testID={testID} style={styles.menuItem} onPress={onPress}>
       <Ionicons name={icon} size={22} color={colors.text} />
       <Text style={styles.menuLabel}>{label}</Text>
       <Ionicons name="chevron-forward" size={18} color="#B5B5B0" />
@@ -22,11 +22,12 @@ export default function MyScreen() {
 
   if (!token) {
     return (
-      <View style={styles.guest}>
+      <View testID="my-guest" style={styles.guest}>
         <Logo size={36} />
         <Text style={styles.guestTitle}>로그인하고 나에게 어울리는{'\n'}색을 찾아보세요</Text>
-        <AppButton title="로그인" onPress={() => router.push('/login')} style={styles.guestButton} />
+        <AppButton testID="my-login" title="로그인" onPress={() => router.push('/login')} style={styles.guestButton} />
         <AppButton
+          testID="my-register"
           title="회원가입"
           variant="outline"
           onPress={() => router.push('/register')}
@@ -47,11 +48,11 @@ export default function MyScreen() {
         <View style={styles.avatar}>
           <Ionicons name="person" size={28} color={colors.text} />
         </View>
-        <Text style={styles.profileText}>반가워요!</Text>
+        <Text testID="my-greeting" style={styles.profileText}>반가워요!</Text>
       </View>
       <View style={styles.menu}>
-        <MenuItem icon="color-palette-outline" label="최근 추천 보기" onPress={() => router.push('/recommend')} />
-        <MenuItem icon="log-out-outline" label="로그아웃" onPress={handleLogout} />
+        <MenuItem testID="my-recent" icon="color-palette-outline" label="최근 추천 보기" onPress={() => router.push('/recommend')} />
+        <MenuItem testID="my-logout" icon="log-out-outline" label="로그아웃" onPress={handleLogout} />
       </View>
     </View>
   );

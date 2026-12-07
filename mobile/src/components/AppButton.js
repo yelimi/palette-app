@@ -3,11 +3,12 @@ import { Ionicons } from '@expo/vector-icons';
 import { colors, radius } from '../theme';
 
 // variant: 'primary'(차콜 채움) | 'outline'(테두리)
-export default function AppButton({ title, onPress, disabled, variant = 'primary', icon, style }) {
+export default function AppButton({ title, onPress, disabled, variant = 'primary', icon, style, testID }) {
   const isPrimary = variant === 'primary';
   const textColor = isPrimary ? colors.onPrimary : colors.text;
   return (
     <Pressable
+      testID={testID}
       onPress={onPress}
       disabled={disabled}
       style={({ pressed }) => [
