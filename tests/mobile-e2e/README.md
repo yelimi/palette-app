@@ -41,10 +41,12 @@ APK로 빌드하면 앱이 독립적으로 실행되어 실제 사용자 환경�
 테스트 코드가 "이메일 입력창", "로그인 버튼"을 안정적으로 찾으려면 각 요소에 고유한 이름표가 있어야 합니다.
 화면 위치나 글자로 찾으면 디자인이나 문구가 조금만 바뀌어도 테스트가 깨집니다.
 
-React Native에서 `testID="login-email"`처럼 붙이면, Android에서는 `resource-id`로 보입니다. Appium에서는 `AppiumBy.ID`로 찾습니다.
+React Native에서 `testID="login-email"`처럼 붙이면, Android에서는 `resource-id`로 보입니다.
+
+`AppiumBy.ID`는 쓰지 않습니다. Android에서 `AppiumBy.ID`는 앱 패키지명을 붙여 `com.anonymous.paletteapp:id/login-email`로 찾는데, React Native의 testID에는 패키지명이 없어서 요소를 찾지 못합니다. 대신 resource-id를 그대로 지정합니다. `pages/base_page.py`의 `by_id()`가 이 locator를 만들어 줍니다.
 
 ```python
-driver.find_element(AppiumBy.ID, "login-email")
+driver.find_element(AppiumBy.ANDROID_UIAUTOMATOR, 'new UiSelector().resourceId("login-email")')
 ```
 
 ### testID 목록
@@ -202,6 +204,21 @@ cd mobile && npx expo run:android
 cd mobile && npx expo start --dev-client
 ```
 
+### 테스트 실행
+
+자동 테스트는 release 빌드로 합니다. debug 빌드는 실행할 때마다 Metro에서 코드를 받아오고, 앱 데이터를 지우면 Expo 개발자 메뉴 안내 창이 떠서 테스트를 막습니다. release 빌드는 코드가 APK 안에 들어 있어 혼자 실행됩니다.
+
+```bash
+# 1. release APK 빌드와 설치 (앱 코드가 바뀔 때마다)
+cd mobile && npx expo run:android --variant release --no-bundler
+
+# 2. Appium 서버
+appium --port 4723
+
+# 3. 테스트 (저장소 루트에서)
+tests/mobile-e2e/.venv/bin/pytest tests/mobile-e2e -v
+```
+
 로컬에서는 `mobile/app.json`의 `extra.apiBaseUrl`에 Mac의 내부망 주소(예: `http://172.30.1.56:8000`)를 넣어야 합니다. Wi-Fi가 바뀌면 주소도 바뀌므로 `ipconfig getifaddr en0`으로 확인합니다. 이 값은 커밋하지 않습니다.
 
 ---
@@ -215,4 +232,5 @@ cd mobile && npx expo start --dev-client
 | 로고가 화면 위쪽에 뜨고 헤더·탭 바가 겹쳐 보임 | Android에서 로고 화면이 화면 전체 크기를 받지 못하고, elevation이 높은 헤더·탭 바가 위에 그려짐 | 로고 화면을 창 크기로 지정하고 elevation을 가장 높게 설정 |
 | 탭 글자가 하단 시스템 바에 가려짐 | 탭 바 높이를 고정해서 시스템 바 공간을 확보하지 못함 | 고정 높이 제거 |
 | 코드를 고쳐도 앱에 반영되지 않음 | Metro가 CI 모드(`CI=1`)로 실행되어 변경 감지가 꺼짐 | `CI` 없이 Metro 다시 실행 |
+| Appium이 testID 요소를 찾지 못함 | `AppiumBy.ID`가 패키지명을 붙여 `com.anonymous.paletteapp:id/...`로 찾는데, React Native testID에는 패키지명이 없음 | `UiSelector().resourceId(...)`로 resource-id를 그대로 지정 (`by_id()`) |
 | 앱이 서버에 요청을 보내지 못함 (`[object Object]/auth/login`) | `app.json`의 `apiBaseUrl: null`이 앱에는 빈 객체로 전달되고, 앱 코드가 이를 주소로 사용 | 알려진 결함으로 기록 예정. 로컬에서는 `apiBaseUrl`에 주소를 넣어 우회 |
