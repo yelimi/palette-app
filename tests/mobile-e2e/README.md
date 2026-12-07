@@ -87,9 +87,8 @@ tests/mobile-e2e/
 ├── conftest.py          Appium 연결, 테스트마다 앱 초기화
 ├── pages/               화면별 Page Object
 │   ├── base_page.py         공통 동작 (찾기, 누르기, 입력, 기다리기)
-│   ├── tab_bar.py           하단 탭 바
-│   └── home_page.py         홈 화면
-├── test_entry.py        앱 진입 테스트 (TC1)
+│   └── ○○_page.py           화면별 Page Object (작성 예정)
+├── test_○○.py           기능별 테스트 (작성 예정)
 └── requirements.txt     테스트용 패키지
 ```
 
@@ -147,38 +146,31 @@ pytest가 테스트 전에 자동으로 읽는 설정 파일입니다. 테스트
 
 **공통 기능을 한 곳에 두는 이유**
 
-처음 TC1을 실행했을 때 `AppiumBy.ID`로는 요소를 찾지 못해 실패했습니다(7. 문제 해결 기록 참고).
+첫 테스트를 실행했을 때 `AppiumBy.ID`로는 요소를 찾지 못해 실패했습니다(7. 문제 해결 기록 참고).
 모든 Page Object가 `by_id()`를 쓰기 때문에, 이 함수 하나만 고쳐서 전체를 해결했습니다.
 
-### pages/tab_bar.py, pages/home_page.py: Page Object
+### pages/○○_page.py: Page Object (작성 예정)
 
-화면 하나를 클래스 하나로 만들고, "이 화면에 어떤 요소가 있고 무엇을 할 수 있는지"를 모아 둡니다.
+화면 하나를 클래스 하나로 만들고, "이 화면에 어떤 요소가 있고 무엇을 할 수 있는지"를 모아 둡니다. `BasePage`를 상속해 공통 동작을 그대로 씁니다.
 
 ```python
-class HomePage(BasePage):
-    SCREEN = by_id("home-screen")           # 요소를 어떻게 찾는지
-    FIND_COLOR = by_id("home-find-color")
+class ○○Page(BasePage):
+    SCREEN = by_id("○○-screen")         # 요소를 어떻게 찾는지
 
-    def tap_find_color(self):               # 이 화면에서 할 수 있는 동작
-        self.tap(self.FIND_COLOR)
+    def tap_○○(self):                    # 이 화면에서 할 수 있는 동작
+        self.tap(...)
 ```
 
-- 테스트 코드에는 `home.tap_find_color()`처럼 무엇을 하는지만 남습니다.
+- 테스트 코드에는 무엇을 하는지만 남깁니다.
 - 화면이 바뀌면 `pages/`만 고치고 테스트 코드는 그대로 둡니다.
-- **TabBar**: 하단 탭 바는 모든 화면에 있어서 따로 뺐습니다. `TabBar(driver).go("장바구니")` 한 줄로 탭을 옮깁니다.
-  `label_of()`는 탭 버튼 안에 실제로 보이는 글자를 읽습니다. 탭 ID만 확인하면 글자가 잘못 나와도 통과해 버리기 때문입니다.
+- 하단 탭 바처럼 여러 화면에 공통으로 있는 부분은 별도 클래스로 뺍니다.
 
-### test_entry.py: 실제 테스트
+### test_○○.py: 실제 테스트 (작성 예정)
 
-시트의 케이스 하나가 테스트 함수 하나입니다. 함수 이름에 TC 번호를 넣어 시트와 코드를 바로 연결합니다(API 테스트와 같은 방식).
-
-TC1은 시트의 기대 결과를 하나씩 확인합니다.
-
-| 기대 결과 | 확인하는 코드 |
-|-----------|---------------|
-| 로고 화면 뒤 홈 화면 표시 | `wait_for_splash_to_finish()` 후 `is_loaded()` |
-| 로그인 화면으로 이동하지 않음 | `login-email`이 1초 안에 보이지 않는지 |
-| 하단 탭 5개가 이름과 함께 표시 | 탭마다 버튼이 보이는지, 버튼 안 글자가 맞는지 |
+- 시트의 케이스 하나가 테스트 함수 하나입니다.
+- 함수 이름에 TC 번호를 넣어 시트와 코드를 연결합니다(API 테스트와 같은 방식). 예: `test_TC70_...`
+- 시트의 기대 결과를 하나씩 `assert`로 확인합니다.
+- 특정 케이스만 실행: `tests/mobile-e2e/.venv/bin/pytest tests/mobile-e2e/test_○○.py::test_TC○○_... -v`
 
 ---
 
