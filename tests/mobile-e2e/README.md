@@ -43,7 +43,7 @@ APK로 빌드하면 앱이 독립적으로 실행되어 실제 사용자 환경�
 
 React Native에서 `testID="login-email"`처럼 붙이면, Android에서는 `resource-id`로 보입니다.
 
-`AppiumBy.ID`는 쓰지 않습니다. Android에서 `AppiumBy.ID`는 앱 패키지명을 붙여 `com.anonymous.paletteapp:id/login-email`로 찾는데, React Native의 testID에는 패키지명이 없어서 요소를 찾지 못합니다. 대신 resource-id를 그대로 지정합니다. `pages/base_page.py`의 `by_id()`가 이 locator를 만들어 줍니다.
+`AppiumBy.ID`는 쓰지 않습니다. Android에서 `AppiumBy.ID`는 앱 패키지명을 붙여 `com.anonymous.paletteapp:id/login-email`로 찾는데, React Native의 testID에는 패키지명이 없어서 요소를 찾지 못합니다. 대신 resource-id를 그대로 지정합니다.
 
 ```python
 driver.find_element(AppiumBy.ANDROID_UIAUTOMATOR, 'new UiSelector().resourceId("login-email")')
@@ -80,15 +80,15 @@ driver.find_element(AppiumBy.ANDROID_UIAUTOMATOR, 'new UiSelector().resourceId("
 
 ---
 
-## 4. 테스트 코드 구조
+## 4. 테스트 코드 구조 (작성 예정)
 
 ```
 tests/mobile-e2e/
 ├── conftest.py          Appium 연결, 테스트마다 앱 초기화
 ├── pages/               화면별 Page Object
-│   ├── base_page.py         공통 동작 (찾기, 누르기, 입력, 기다리기)
-│   └── ○○_page.py           화면별 Page Object (작성 예정)
-├── test_○○.py           기능별 테스트 (작성 예정)
+│   ├── base_page.py         모든 화면의 공통 동작
+│   └── ○○_page.py           화면별 Page Object
+├── test_○○.py           기능별 테스트
 └── requirements.txt     테스트용 패키지
 ```
 
@@ -100,75 +100,33 @@ Appium 서버 켜기 → pytest 실행 → conftest가 앱 초기화 → 테스�
 
 ### conftest.py
 
-pytest가 테스트 전에 자동으로 읽는 설정 파일입니다. 테스트에 필요한 준비물(fixture)을 정의합니다.
+pytest가 테스트 전에 자동으로 읽는 파일입니다. 테스트에 필요한 준비물(fixture)을 정의합니다.
 
-**`driver` fixture: Appium 연결**
-
-- **capabilities**: "어떤 기기에서, 어떤 앱을, 어떤 드라이버로" 테스트할지 Appium 서버에 알려 주는 설정입니다.
-
-  | 설정 | 값 | 의미 |
-  |------|-----|------|
-  | `device_name` | `emulator-5554` | 테스트할 기기 (환경 변수 `ANDROID_DEVICE`로 변경 가능) |
-  | `app_package` | `com.anonymous.paletteapp` | 테스트할 앱 |
-  | `app_activity` | `.MainActivity` | 앱을 열 때 실행할 화면 |
-  | `no_reset` | `True` | Appium이 앱을 초기화하지 않음 (초기화는 `fresh_app`에서 직접 함) |
-  | `auto_grant_permissions` | `True` | 갤러리, 카메라 권한을 자동 허용. 권한 거부 테스트(TC25~26)는 따로 설정 |
-
-- **`scope="session"`**: 연결은 전체 테스트에서 한 번만 만들어 재사용합니다. 연결에 몇 초씩 걸려서 테스트마다 새로 연결하면 느려집니다.
-- 테스트 함수가 `driver`를 인자로 받기만 하면 연결과 종료는 pytest가 처리합니다. API 테스트의 `client` fixture와 같은 개념입니다.
-
-**`fresh_app` fixture: 테스트마다 앱 초기화**
-
-- `autouse=True`라서 모든 테스트 전에 자동으로 실행됩니다.
-- 앱 종료 → 앱 데이터 삭제(로그인 토큰 포함) → 앱 실행 순서로 진행합니다.
-- 각 테스트가 항상 "앱을 처음 설치한 상태"에서 시작합니다. 앞 테스트의 로그인 상태가 남으면 결과가 실행 순서에 따라 달라지기 때문입니다.
+- **Appium 연결**: "어떤 기기에서, 어떤 앱을, 어떤 드라이버로" 테스트할지(capabilities) Appium 서버에 알려 주고 연결합니다.
+  필요한 정보: 기기 `emulator-5554`, 앱 패키지 `com.anonymous.paletteapp`, 실행 화면 `.MainActivity`, 드라이버 `UiAutomator2`
+- **fixture**: 테스트 함수가 인자로 받기만 하면 연결과 종료를 pytest가 처리합니다. API 테스트의 `client` fixture와 같은 개념입니다.
+- **테스트마다 앱 초기화**: 앞 테스트의 로그인 상태가 다음 테스트에 남으면 결과가 실행 순서에 따라 달라집니다. 테스트마다 앱 데이터를 지우고 새로 시작해야 합니다.
 
 ### pages/base_page.py
 
-모든 화면이 함께 쓰는 동작을 모은 부모 클래스입니다.
+모든 Page Object가 상속하는 부모 클래스입니다. 화면마다 반복되는 동작(요소 찾기, 누르기, 입력, 확인)을 한 곳에 모읍니다.
 
-| 이름 | 하는 일 |
-|------|---------|
-| `by_id(test_id)` | testID로 요소를 찾는 locator를 만듦. 찾는 방법과 찾을 값을 한 쌍으로 묶음 |
-| `find(locator)` | 요소가 화면에 보일 때까지 최대 10초 기다린 뒤 돌려줌 |
-| `tap(locator)` | 요소를 누를 수 있을 때까지 기다린 뒤 누름 |
-| `type(locator, text)` | 입력창을 비우고 글자를 입력 |
-| `text_of(locator)` | 요소의 글자를 읽음 |
-| `is_displayed(locator)` | 기다려도 안 보이면 오류 대신 `False`. "로그인 화면이 안 뜨는지" 같은 확인에 씀 |
-| `wait_until_gone(locator)` | 요소가 사라질 때까지 기다림 |
-| `wait_for_splash_to_finish()` | 로고 화면이 사라질 때까지 기다림 |
+- **기다리기**: 모바일 테스트가 가끔 실패하는(flaky) 가장 흔한 원인은 화면이 뜨기 전에 요소를 누르는 것입니다.
+  고정 시간(`sleep`)을 기다리지 않고, 요소가 준비될 때까지 기다렸다가 동작합니다(`WebDriverWait`).
+- **요소 찾는 방법을 한 곳에**: testID로 요소를 찾는 방법을 공통 함수 하나로 만들어 두면, 찾는 방식에 문제가 생겼을 때 그 함수만 고치면 됩니다(3절의 `AppiumBy.ID` 문제 참고).
 
-**기다리기를 공통으로 두는 이유**
+### pages/○○_page.py: Page Object
 
-모바일 테스트가 가끔 실패하는(flaky) 가장 흔한 원인은 화면이 뜨기 전에 요소를 누르는 것입니다.
-모든 동작이 `WebDriverWait`로 요소가 준비될 때까지 기다립니다. 화면이 1초 만에 뜨면 1초만 기다리고 바로 진행합니다.
-`sleep(5)`처럼 고정 시간을 쓰면 느릴 때는 실패하고 빠를 때는 시간을 낭비합니다.
-
-**공통 기능을 한 곳에 두는 이유**
-
-첫 테스트를 실행했을 때 `AppiumBy.ID`로는 요소를 찾지 못해 실패했습니다(7. 문제 해결 기록 참고).
-모든 Page Object가 `by_id()`를 쓰기 때문에, 이 함수 하나만 고쳐서 전체를 해결했습니다.
-
-### pages/○○_page.py: Page Object (작성 예정)
-
-화면 하나를 클래스 하나로 만들고, "이 화면에 어떤 요소가 있고 무엇을 할 수 있는지"를 모아 둡니다. `BasePage`를 상속해 공통 동작을 그대로 씁니다.
-
-```python
-class ○○Page(BasePage):
-    SCREEN = by_id("○○-screen")         # 요소를 어떻게 찾는지
-
-    def tap_○○(self):                    # 이 화면에서 할 수 있는 동작
-        self.tap(...)
-```
+화면 하나를 클래스 하나로 만들고, "이 화면에 어떤 요소가 있고 무엇을 할 수 있는지"를 모아 둡니다.
 
 - 테스트 코드에는 무엇을 하는지만 남깁니다.
 - 화면이 바뀌면 `pages/`만 고치고 테스트 코드는 그대로 둡니다.
 - 하단 탭 바처럼 여러 화면에 공통으로 있는 부분은 별도 클래스로 뺍니다.
 
-### test_○○.py: 실제 테스트 (작성 예정)
+### test_○○.py: 실제 테스트
 
 - 시트의 케이스 하나가 테스트 함수 하나입니다.
-- 함수 이름에 TC 번호를 넣어 시트와 코드를 연결합니다(API 테스트와 같은 방식). 예: `test_TC70_...`
+- 함수 이름에 TC 번호를 넣어 시트와 코드를 연결합니다(API 테스트와 같은 방식). 예: `test_TC1_...`
 - 시트의 기대 결과를 하나씩 `assert`로 확인합니다.
 - 특정 케이스만 실행: `tests/mobile-e2e/.venv/bin/pytest tests/mobile-e2e/test_○○.py::test_TC○○_... -v`
 
@@ -267,5 +225,5 @@ tests/mobile-e2e/.venv/bin/pytest tests/mobile-e2e -v
 | 로고가 화면 위쪽에 뜨고 헤더·탭 바가 겹쳐 보임 | Android에서 로고 화면이 화면 전체 크기를 받지 못하고, elevation이 높은 헤더·탭 바가 위에 그려짐 | 로고 화면을 창 크기로 지정하고 elevation을 가장 높게 설정 |
 | 탭 글자가 하단 시스템 바에 가려짐 | 탭 바 높이를 고정해서 시스템 바 공간을 확보하지 못함 | 고정 높이 제거 |
 | 코드를 고쳐도 앱에 반영되지 않음 | Metro가 CI 모드(`CI=1`)로 실행되어 변경 감지가 꺼짐 | `CI` 없이 Metro 다시 실행 |
-| Appium이 testID 요소를 찾지 못함 | `AppiumBy.ID`가 패키지명을 붙여 `com.anonymous.paletteapp:id/...`로 찾는데, React Native testID에는 패키지명이 없음 | `UiSelector().resourceId(...)`로 resource-id를 그대로 지정 (`by_id()`) |
+| Appium이 testID 요소를 찾지 못함 | `AppiumBy.ID`가 패키지명을 붙여 `com.anonymous.paletteapp:id/...`로 찾는데, React Native testID에는 패키지명이 없음 | `UiSelector().resourceId(...)`로 resource-id를 그대로 지정 |
 | 앱이 서버에 요청을 보내지 못함 (`[object Object]/auth/login`) | `app.json`의 `apiBaseUrl: null`이 앱에는 빈 객체로 전달되고, 앱 코드가 이를 주소로 사용 | 알려진 결함으로 기록 예정. 로컬에서는 `apiBaseUrl`에 주소를 넣어 우회 |
