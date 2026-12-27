@@ -223,6 +223,35 @@ home.tap_find_color()
 - 버튼의 testID가 바뀌어도 그 버튼을 쓰는 테스트가 몇 개든 Page Object 한 곳만 고치면 됩니다.
 - 하단 탭 바처럼 여러 화면에 공통으로 있는 부분은 별도 클래스로 뺍니다.
 
+### pages/home_page.py
+
+홈 화면 Page Object입니다.
+
+| 이름 | 내용 |
+|------|------|
+| `SCREEN` | 홈 화면 전체 (`home-screen`) |
+| `TITLE` | "사진 한 장으로 나에게 어울리는 색 찾기" 문구 (`home-title`) |
+| `FIND_COLOR` | "사진으로 색 찾기" 버튼 (`home-find-color`) |
+| `is_loaded()` | 홈 화면이 보이는지. `BasePage.is_displayed`에 `SCREEN`을 넘김 |
+| `tap_find_color()` | "사진으로 색 찾기" 버튼 누르기. `BasePage.tap`이 누를 수 있을 때까지 기다렸다가 누름 |
+
+### pages/tab_bar.py
+
+하단 탭 바 Page Object입니다. 하단 탭 바는 특정 화면이 아니라 모든 화면 아래에 있어서 화면 파일과 따로 만들었습니다.
+다른 테스트에서도 `TabBar(driver).go("마이")` 한 줄로 탭을 옮길 수 있습니다.
+
+| 이름 | 내용 |
+|------|------|
+| `TABS` | 탭 이름과 testID 대응표 (`"홈": "tab-home"` 등). 화면에 보이는 순서대로 적어서 `for label in TABS:`로 순서대로 확인할 수 있음 |
+| `is_tab_displayed(label)` | 탭 버튼이 보이는지. `TABS[label]`로 testID를 찾아 `by_id`로 감싼 뒤 `is_displayed`에 넘김 |
+| `label_of(label)` | 탭 버튼 안에 표시된 글자를 읽음 |
+| `go(label)` | 탭 누르기 |
+
+- `TABS`를 클래스 밖에 둔 이유: 테스트 코드에서도 `from pages.tab_bar import TABS`로 가져다 쓰기 위해서입니다.
+- 테스트에서 testID 대신 화면에 보이는 이름("장바구니")으로 탭을 다루므로, 시트의 테스트 단계("하단 '장바구니' 탭")와 표현이 같아집니다.
+- `label_of`는 탭 버튼 안에 아이콘과 글자가 같이 있어서 XPath로 "그 탭 안에서 글자가 `label`인 요소"를 찾습니다.
+  `//*[@resource-id="tab-cart"]//*[@text="장바구니"]`: resource-id가 `tab-cart`인 요소 안의, 글자가 "장바구니"인 요소
+
 ### test_○○.py: 실제 테스트
 
 - 시트의 케이스 하나가 테스트 함수 하나입니다. 함수 이름은 `test_`로 시작해야 pytest가 인식하고, TC 번호를 넣어 시트와 연결합니다(API 테스트와 같은 방식). 예: `test_TC1_launch_without_login_shows_home`
