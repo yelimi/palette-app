@@ -88,7 +88,9 @@ tests/mobile-e2e/
 ├── pages/               화면별 Page Object
 │   ├── __init__.py          pages를 패키지로 인식시키는 빈 파일
 │   ├── base_page.py         모든 화면의 공통 동작
-│   └── ○○_page.py           화면별 Page Object (예: home_page.py, tab_bar.py)
+│   ├── home_page.py         홈 화면
+│   ├── tab_bar.py           하단 탭 바
+│   └── ○○_page.py           그 밖의 화면별 Page Object
 ├── test_○○.py           기능별 테스트 (예: test_entry.py)
 └── requirements.txt     테스트용 패키지
 ```
