@@ -88,9 +88,8 @@ tests/mobile-e2e/
 ├── pages/               화면별 Page Object
 │   ├── __init__.py          pages를 패키지로 인식시키는 빈 파일
 │   ├── base_page.py         모든 화면의 공통 동작
-│   ├── home_page.py         홈 화면
-│   └── tab_bar.py           하단 탭 바
-├── test_entry.py        앱 진입 테스트 (TC1)
+│   └── ○○_page.py           화면별 Page Object (예: home_page.py, tab_bar.py)
+├── test_○○.py           기능별 테스트 (예: test_entry.py)
 └── requirements.txt     테스트용 패키지
 ```
 
@@ -98,8 +97,8 @@ tests/mobile-e2e/
 |------|------|------|
 | `conftest.py` | 앱에 연결하고 테스트마다 앱을 초기화 | 작업 준비 |
 | `pages/base_page.py` | 모든 화면이 쓰는 동작: 찾기, 누르기, 입력, 기다리기 | 공구함 |
-| `pages/home_page.py`, `pages/tab_bar.py` | 화면에 어떤 요소가 있고 무엇을 할 수 있는지 | 방 도면 |
-| `test_entry.py` | 시트의 케이스를 코드로 확인 | 작업 지시서 |
+| `pages/○○_page.py` | 화면에 어떤 요소가 있고 무엇을 할 수 있는지 | 방 도면 |
+| `test_○○.py` | 시트의 케이스를 코드로 확인 | 작업 지시서 |
 
 실행 흐름은 다음과 같습니다.
 
@@ -197,52 +196,38 @@ _wait ─┬─ find ─┬─ type
 - `find`는 "존재"(`presence`)가 아니라 "보임"(`visibility`)으로 기다립니다. 화면에 있어도 아직 보이지 않는 요소를 누르면 실패하기 때문입니다.
 - "보이지 않는지" 확인할 때는 `is_displayed(..., timeout=1)`처럼 짧게 넘깁니다. 기본값(10초)을 쓰면 정상일 때마다 10초를 다 기다립니다.
 
-### pages/home_page.py, pages/tab_bar.py: Page Object
+### pages/○○_page.py: Page Object
 
-화면 하나를 클래스 하나로 만들고, "이 화면에 어떤 요소가 있고 무엇을 할 수 있는지"를 모아 둡니다.
+화면 하나를 클래스 하나로 만들고, "이 화면에 어떤 요소가 있고 무엇을 할 수 있는지"를 모아 둡니다. `BasePage`를 상속해 공통 동작을 그대로 씁니다.
 
 ```python
-home = HomePage(driver)      # Page Object 사용
+class HomePage(BasePage):
+    SCREEN = by_id("home-screen")            # 요소를 어떻게 찾는지 (대문자 상수)
+    FIND_COLOR = by_id("home-find-color")
+
+    def is_loaded(self):                     # 이 화면에서 확인할 수 있는 것
+        return self.is_displayed(self.SCREEN)
+
+    def tap_find_color(self):                # 이 화면에서 할 수 있는 동작
+        self.tap(self.FIND_COLOR)
+```
+
+```python
+home = HomePage(driver)                      # 테스트에서는 이렇게 씀
 assert home.is_loaded()
 home.tap_find_color()
 ```
 
+- 요소 상수에는 요소 자체가 아니라 "찾는 방법"이 들어갑니다. 실제로 찾는 것은 메서드가 불릴 때라서, 화면이 아직 뜨지 않았어도 오류가 나지 않습니다.
 - 테스트 코드에는 무엇을 하는지만 남아서 시트의 테스트 단계와 거의 같은 문장이 됩니다.
 - 버튼의 testID가 바뀌어도 그 버튼을 쓰는 테스트가 몇 개든 Page Object 한 곳만 고치면 됩니다.
+- 하단 탭 바처럼 여러 화면에 공통으로 있는 부분은 별도 클래스로 뺍니다.
 
-**HomePage**
+### test_○○.py: 실제 테스트
 
-| 이름 | 내용 |
-|------|------|
-| `SCREEN` | 홈 화면 전체 (`home-screen`) |
-| `TITLE` | "사진 한 장으로 나에게 어울리는 색 찾기" 문구 (`home-title`) |
-| `FIND_COLOR` | "사진으로 색 찾기" 버튼 (`home-find-color`) |
-| `is_loaded()` | 홈 화면이 보이는지 |
-| `tap_find_color()` | "사진으로 색 찾기" 버튼 누르기 (TC70에서 사용) |
-
-**TabBar**
-
-하단 탭 바는 특정 화면이 아니라 모든 화면 아래에 있어서 화면 파일과 따로 만들었습니다.
-
-| 이름 | 내용 |
-|------|------|
-| `TABS` | 탭 이름과 testID 대응표. 화면에 보이는 순서대로. 테스트에서 testID 대신 화면에 보이는 이름("장바구니")으로 탭을 다룸 |
-| `is_tab_displayed(label)` | 탭 버튼이 보이는지 |
-| `label_of(label)` | 탭 버튼 안의 글자 요소를 XPath로 찾아 읽음. 탭 버튼 안에는 아이콘과 글자가 같이 있음 |
-| `go(label)` | 탭 누르기 |
-
-### test_entry.py: 앱 진입 테스트
-
-- 시트의 케이스 하나가 테스트 함수 하나입니다. 함수 이름은 `test_`로 시작해야 pytest가 인식하고, TC 번호를 넣어 시트와 연결합니다(API 테스트와 같은 방식).
+- 시트의 케이스 하나가 테스트 함수 하나입니다. 함수 이름은 `test_`로 시작해야 pytest가 인식하고, TC 번호를 넣어 시트와 연결합니다(API 테스트와 같은 방식). 예: `test_TC1_launch_without_login_shows_home`
 - 테스트 함수가 인자로 `driver`를 받으면 `conftest.py`의 fixture가 들어옵니다. 실행 전에 `fresh_app`이 앱을 비로그인 상태로 초기화합니다.
-
-**TC1 `test_TC1_launch_without_login_shows_home`**
-
-| 기대 결과 | 확인하는 코드 |
-|-----------|---------------|
-| 로고 화면 후 홈 화면 표시 | `wait_for_splash_to_finish()` 후 `assert home.is_loaded()` |
-| 로그인 화면으로 이동하지 않음 | `assert not home.is_displayed(by_id("login-email"), timeout=1)` |
-| 하단 탭바에 5개 탭 표시 | `for label in TABS:` 탭마다 버튼과 글자 확인 |
+- 시트의 기대 결과를 하나씩 `assert`로 확인합니다. 케이스별 단계와 기대 결과는 시트에, 무엇을 확인하는지는 함수 이름과 docstring에 둡니다.
 
 ### 파일 이름 규칙
 
