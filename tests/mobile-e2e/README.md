@@ -80,55 +80,175 @@ driver.find_element(AppiumBy.ANDROID_UIAUTOMATOR, 'new UiSelector().resourceId("
 
 ---
 
-## 4. 테스트 코드 구조 (작성 예정)
+## 4. 테스트 코드 구조
 
 ```
 tests/mobile-e2e/
 ├── conftest.py          Appium 연결, 테스트마다 앱 초기화
 ├── pages/               화면별 Page Object
+│   ├── __init__.py          pages를 패키지로 인식시키는 빈 파일
 │   ├── base_page.py         모든 화면의 공통 동작
-│   └── ○○_page.py           화면별 Page Object
-├── test_○○.py           기능별 테스트
+│   ├── home_page.py         홈 화면
+│   └── tab_bar.py           하단 탭 바
+├── test_entry.py        앱 진입 테스트 (TC1)
 └── requirements.txt     테스트용 패키지
 ```
+
+| 파일 | 역할 | 비유 |
+|------|------|------|
+| `conftest.py` | 앱에 연결하고 테스트마다 앱을 초기화 | 작업 준비 |
+| `pages/base_page.py` | 모든 화면이 쓰는 동작: 찾기, 누르기, 입력, 기다리기 | 공구함 |
+| `pages/home_page.py`, `pages/tab_bar.py` | 화면에 어떤 요소가 있고 무엇을 할 수 있는지 | 방 도면 |
+| `test_entry.py` | 시트의 케이스를 코드로 확인 | 작업 지시서 |
 
 실행 흐름은 다음과 같습니다.
 
 ```
-Appium 서버 켜기 → pytest 실행 → conftest가 앱 초기화 → 테스트 함수 → Page Object → 결과
+pytest 시작
+ └ driver: Appium 연결 (전체에서 1번)
+    ├ fresh_app: 앱 종료 → 데이터 삭제 → 실행  →  테스트 1
+    ├ fresh_app: 앱 종료 → 데이터 삭제 → 실행  →  테스트 2
+    └ ...
+ └ driver: 연결 종료
 ```
 
 ### conftest.py
 
-pytest가 테스트 전에 자동으로 읽는 파일입니다. 테스트에 필요한 준비물(fixture)을 정의합니다.
+pytest가 테스트 전에 자동으로 읽는 파일입니다. 여기에 정의한 fixture(테스트 준비물)는 import 없이 같은 폴더의 모든 테스트에서 쓸 수 있습니다.
 
-- **Appium 연결**: "어떤 기기에서, 어떤 앱을, 어떤 드라이버로" 테스트할지(capabilities) Appium 서버에 알려 주고 연결합니다.
-  필요한 정보: 기기 `emulator-5554`, 앱 패키지 `com.anonymous.paletteapp`, 실행 화면 `.MainActivity`, 드라이버 `UiAutomator2`
-- **fixture**: 테스트 함수가 인자로 받기만 하면 연결과 종료를 pytest가 처리합니다. API 테스트의 `client` fixture와 같은 개념입니다.
-- **테스트마다 앱 초기화**: 앞 테스트의 로그인 상태가 다음 테스트에 남으면 결과가 실행 순서에 따라 달라집니다. 테스트마다 앱 데이터를 지우고 새로 시작해야 합니다.
+**설정값**
+
+| 상수 | 뜻 | 기본값 | 바꾸는 방법 |
+|------|-----|--------|-------------|
+| `APP_PACKAGE` | 테스트할 앱 | `com.anonymous.paletteapp` | 고정값 (앱 빌드 때 정해짐) |
+| `APPIUM_URL` | Appium 서버 주소 | `http://127.0.0.1:4723` | 환경 변수 `APPIUM_URL` |
+| `DEVICE_NAME` | 테스트할 기기 | `emulator-5554` | 환경 변수 `ANDROID_DEVICE` |
+
+- 기본값은 "내 Mac에서 에뮬레이터 하나, Appium 기본 포트로 테스트할 때" 맞는 값입니다.
+  `127.0.0.1`은 같은 컴퓨터, `4723`은 Appium 기본 포트, `emulator-5554`는 처음 켠 에뮬레이터의 이름입니다.
+- `os.environ.get(이름, 기본값)`은 환경 변수가 있으면 그 값을, 없으면 기본값을 씁니다. Jenkins처럼 환경이 다를 때 코드를 고치지 않고 바꿀 수 있습니다(API 테스트의 `TEST_DATABASE_URL`과 같은 방식).
+
+**`driver` fixture: Appium 연결**
+
+| 설정 | 값 | 의미 |
+|------|-----|------|
+| `platform_name` | `Android` | 플랫폼 |
+| `device_name` | `DEVICE_NAME` | 테스트할 기기 |
+| `app_package` | `APP_PACKAGE` | 테스트할 앱 |
+| `app_activity` | `.MainActivity` | 앱을 열 때 실행할 화면. React Native 앱은 보통 이 화면 하나 |
+| `no_reset` | `True` | Appium이 연결할 때 앱 데이터를 지우지 않음 (초기화는 `fresh_app`에서 직접) |
+| `auto_grant_permissions` | `True` | 갤러리, 카메라 권한 자동 허용. 권한 거부 테스트(TC25~26)는 따로 설정 |
+| `new_command_timeout` | `300` | 명령이 300초 동안 없으면 세션 종료. 디버깅 중 연결이 끊기지 않게 늘림 |
+
+- `scope="session"`: 연결은 전체 테스트에서 한 번만 만듭니다. 연결에 몇 초씩 걸리기 때문입니다(기본값 `function`은 테스트마다 새로 만듦).
+- `webdriver.Remote(...)`: 실제로 연결하는 줄입니다. 테스트 코드가 기기를 직접 조작하지 않고 Appium 서버를 거치기 때문에 "Remote"입니다.
+- `yield`: 연결을 테스트에 넘겨주고 멈췄다가, 모든 테스트가 끝나면 다음 줄(`quit()`)을 실행해 연결을 닫습니다.
+
+**`fresh_app` fixture: 테스트마다 앱 초기화**
+
+- `autouse=True`: 테스트 함수가 인자로 적지 않아도 모든 테스트 전에 자동으로 실행됩니다.
+- 앱 종료(`terminate_app`) → 앱 데이터 삭제(`mobile: clearApp`, 저장된 로그인 토큰 포함) → 앱 실행(`activate_app`)
+- 각 테스트가 항상 "앱을 처음 설치한 상태(비로그인)"에서 시작합니다. 앞 테스트의 로그인 상태가 남으면 결과가 실행 순서에 따라 달라지기 때문입니다.
+- `clearApp`처럼 기본 메서드가 없는 Android 전용 명령은 `execute_script("mobile: ...")`로 실행합니다.
 
 ### pages/base_page.py
 
-모든 Page Object가 상속하는 부모 클래스입니다. 화면마다 반복되는 동작(요소 찾기, 누르기, 입력, 확인)을 한 곳에 모읍니다.
+모든 Page Object가 상속하는 부모 클래스입니다. 특정 화면이 아니라 "화면을 다룰 때 늘 하는 동작"을 모읍니다.
 
-- **기다리기**: 모바일 테스트가 가끔 실패하는(flaky) 가장 흔한 원인은 화면이 뜨기 전에 요소를 누르는 것입니다.
-  고정 시간(`sleep`)을 기다리지 않고, 요소가 준비될 때까지 기다렸다가 동작합니다(`WebDriverWait`).
-- **요소 찾는 방법을 한 곳에**: testID로 요소를 찾는 방법을 공통 함수 하나로 만들어 두면, 찾는 방식에 문제가 생겼을 때 그 함수만 고치면 됩니다(3절의 `AppiumBy.ID` 문제 참고).
+**`by_id(test_id)`**
 
-### pages/○○_page.py: Page Object
+- testID를 넣으면 `(찾는 방법, 찾을 값)` 한 쌍을 돌려줍니다. `UiSelector().resourceId(...)`로 resource-id를 그대로 찾습니다(3절 참고).
+- **클래스 밖에 있는 이유**: Page Object의 요소 상수(`SCREEN = by_id("home-screen")`)는 클래스를 정의할 때 바로 만들어지는데, 이때는 아직 객체(`self`)가 없습니다. 또 `by_id`는 앱 연결(`self.driver`)이 필요 없는 함수라 클래스 밖에 두는 것이 자연스럽습니다.
+
+**`BasePage` 메서드**
+
+| 이름 | 하는 일 |
+|------|---------|
+| `SPLASH` | 로고 화면 locator. 모든 화면에서 쓰도록 부모 클래스에 둠 |
+| `__init__(driver)` | `HomePage(driver)`처럼 만들 때 넘긴 driver를 `self.driver`에 저장 |
+| `_wait(timeout)` | 최대 timeout초 기다리는 도구(`WebDriverWait`)를 만들어 돌려줌 |
+| `find(locator)` | 요소가 보일 때까지 기다렸다가 돌려줌 |
+| `tap(locator)` | 요소를 누를 수 있을 때까지 기다렸다가 누름 |
+| `type(locator, text)` | 입력창을 찾아 비우고 입력 |
+| `text_of(locator)` | 요소의 글자를 읽음 |
+| `is_displayed(locator, timeout)` | 보이면 `True`, 기다려도 안 보이면 `False` |
+| `wait_until_gone(locator)` | 요소가 사라질 때까지 기다림 |
+| `wait_for_splash_to_finish()` | 로고 화면이 사라질 때까지 기다림 |
+
+```
+_wait ─┬─ find ─┬─ type
+       │        ├─ text_of
+       │        └─ is_displayed
+       ├─ tap
+       └─ wait_until_gone ── wait_for_splash_to_finish
+```
+
+**`_wait`의 목적: 화면이 준비될 때까지 기다리기**
+
+앱은 로고 화면, 서버 응답, 화면 전환 때문에 요소가 조금 늦게 나타납니다. Appium은 기본적으로 기다리지 않아서, 그 순간 요소가 없으면 바로 실패합니다.
+`_wait`가 만드는 `WebDriverWait`는 "조건이 될 때까지 최대 ○초 기다리기"를 해 줍니다. 조건이 되면 바로 다음으로 넘어가므로, 고정 시간(`sleep`)보다 빠르고 안정적입니다.
+
+- `_wait` 자체는 기다리지 않고 기다리는 도구를 만들어 돌려줍니다. 실제로 기다리는 것은 `.until(조건)`을 붙였을 때입니다.
+- `find`, `tap`, `wait_until_gone`이 모두 기다리기가 필요해서 한 곳으로 모았습니다. 기다리는 방식을 바꿀 때 `_wait`만 고치면 됩니다.
+- 이름 앞의 `_`는 "클래스 안에서만 쓰는 함수"라는 파이썬 관례입니다. 테스트 코드는 `find`, `tap` 같은 메서드만 씁니다.
+
+**기타**
+
+- `find`는 "존재"(`presence`)가 아니라 "보임"(`visibility`)으로 기다립니다. 화면에 있어도 아직 보이지 않는 요소를 누르면 실패하기 때문입니다.
+- "보이지 않는지" 확인할 때는 `is_displayed(..., timeout=1)`처럼 짧게 넘깁니다. 기본값(10초)을 쓰면 정상일 때마다 10초를 다 기다립니다.
+
+### pages/home_page.py, pages/tab_bar.py: Page Object
 
 화면 하나를 클래스 하나로 만들고, "이 화면에 어떤 요소가 있고 무엇을 할 수 있는지"를 모아 둡니다.
 
-- 테스트 코드에는 무엇을 하는지만 남깁니다.
-- 화면이 바뀌면 `pages/`만 고치고 테스트 코드는 그대로 둡니다.
-- 하단 탭 바처럼 여러 화면에 공통으로 있는 부분은 별도 클래스로 뺍니다.
+```python
+home = HomePage(driver)      # Page Object 사용
+assert home.is_loaded()
+home.tap_find_color()
+```
 
-### test_○○.py: 실제 테스트
+- 테스트 코드에는 무엇을 하는지만 남아서 시트의 테스트 단계와 거의 같은 문장이 됩니다.
+- 버튼의 testID가 바뀌어도 그 버튼을 쓰는 테스트가 몇 개든 Page Object 한 곳만 고치면 됩니다.
 
-- 시트의 케이스 하나가 테스트 함수 하나입니다.
-- 함수 이름에 TC 번호를 넣어 시트와 코드를 연결합니다(API 테스트와 같은 방식). 예: `test_TC1_...`
-- 시트의 기대 결과를 하나씩 `assert`로 확인합니다.
-- 특정 케이스만 실행: `tests/mobile-e2e/.venv/bin/pytest tests/mobile-e2e/test_○○.py::test_TC○○_... -v`
+**HomePage**
+
+| 이름 | 내용 |
+|------|------|
+| `SCREEN` | 홈 화면 전체 (`home-screen`) |
+| `TITLE` | "사진 한 장으로 나에게 어울리는 색 찾기" 문구 (`home-title`) |
+| `FIND_COLOR` | "사진으로 색 찾기" 버튼 (`home-find-color`) |
+| `is_loaded()` | 홈 화면이 보이는지 |
+| `tap_find_color()` | "사진으로 색 찾기" 버튼 누르기 (TC70에서 사용) |
+
+**TabBar**
+
+하단 탭 바는 특정 화면이 아니라 모든 화면 아래에 있어서 화면 파일과 따로 만들었습니다.
+
+| 이름 | 내용 |
+|------|------|
+| `TABS` | 탭 이름과 testID 대응표. 화면에 보이는 순서대로. 테스트에서 testID 대신 화면에 보이는 이름("장바구니")으로 탭을 다룸 |
+| `is_tab_displayed(label)` | 탭 버튼이 보이는지 |
+| `label_of(label)` | 탭 버튼 안의 글자 요소를 XPath로 찾아 읽음. 탭 버튼 안에는 아이콘과 글자가 같이 있음 |
+| `go(label)` | 탭 누르기 |
+
+### test_entry.py: 앱 진입 테스트
+
+- 시트의 케이스 하나가 테스트 함수 하나입니다. 함수 이름은 `test_`로 시작해야 pytest가 인식하고, TC 번호를 넣어 시트와 연결합니다(API 테스트와 같은 방식).
+- 테스트 함수가 인자로 `driver`를 받으면 `conftest.py`의 fixture가 들어옵니다. 실행 전에 `fresh_app`이 앱을 비로그인 상태로 초기화합니다.
+
+**TC1 `test_TC1_launch_without_login_shows_home`**
+
+| 기대 결과 | 확인하는 코드 |
+|-----------|---------------|
+| 로고 화면 후 홈 화면 표시 | `wait_for_splash_to_finish()` 후 `assert home.is_loaded()` |
+| 로그인 화면으로 이동하지 않음 | `assert not home.is_displayed(by_id("login-email"), timeout=1)` |
+| 하단 탭바에 5개 탭 표시 | `for label in TABS:` 탭마다 버튼과 글자 확인 |
+
+### 파일 이름 규칙
+
+- 테스트 파일은 `test_`로 시작해야 pytest가 찾습니다. 시트의 Category별로 묶습니다. 예: `test_entry.py`(앱 진입), `test_login.py`, `test_cart.py`
+- Page Object는 `pages/화면_page.py`로 만듭니다. 테스트 파일은 `pages/`가 아니라 `conftest.py`와 같은 폴더에 둡니다.
+- 특정 케이스만 실행: `tests/mobile-e2e/.venv/bin/pytest tests/mobile-e2e -k TC1 -v`
 
 ---
 
@@ -211,6 +331,8 @@ appium --port 4723
 # 3. 테스트 (저장소 루트에서)
 tests/mobile-e2e/.venv/bin/pytest tests/mobile-e2e -v
 ```
+
+에뮬레이터를 켠 뒤 처음 실행할 때는 Appium이 에뮬레이터에 UiAutomator2 서버를 설치하느라 1분 가까이 걸립니다. 그다음부터는 테스트 하나에 10초 안팎입니다.
 
 로컬에서는 `mobile/app.json`의 `extra.apiBaseUrl`에 Mac의 내부망 주소(예: `http://172.30.1.56:8000`)를 넣어야 합니다. Wi-Fi가 바뀌면 주소도 바뀌므로 `ipconfig getifaddr en0`으로 확인합니다. 이 값은 커밋하지 않습니다.
 
