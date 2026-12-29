@@ -254,7 +254,7 @@ home.tap_find_color()
 
 ### test_○○.py: 실제 테스트
 
-- 시트의 케이스 하나가 테스트 함수 하나입니다. 함수 이름은 `test_`로 시작해야 pytest가 인식하고, TC 번호를 넣어 시트와 연결합니다(API 테스트와 같은 방식). 예: `test_TC1_launch_without_login_shows_home`
+- 시트의 케이스 하나가 테스트 함수 하나입니다. 함수 이름은 `test_`로 시작해야 pytest가 인식하고, TC 번호를 넣어 시트와 연결합니다(API 테스트와 같은 방식). 예: `test_TC1_guest_launch`
 - 테스트 함수가 인자로 `driver`를 받으면 `conftest.py`의 fixture가 들어옵니다. 실행 전에 `fresh_app`이 앱을 비로그인 상태로 초기화합니다.
 - 시트의 기대 결과를 하나씩 `assert`로 확인합니다. 케이스별 단계와 기대 결과는 시트에, 무엇을 확인하는지는 함수 이름과 docstring에 둡니다.
 
