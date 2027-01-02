@@ -55,7 +55,7 @@ driver.find_element(AppiumBy.ANDROID_UIAUTOMATOR, 'new UiSelector().resourceId("
 |------|--------|
 | 공통 | `splash-screen` (로고 화면) |
 | 하단 탭 | `tab-home`, `tab-upload`, `tab-recommend`, `tab-cart`, `tab-my` |
-| 홈 | `home-screen`, `home-title`, `home-find-color`, `home-palette-card` |
+| 홈 | `home-screen`, `home-title`, `home-find-color`, `home-palette-card`, `home-palette-prev`, `home-palette-next` |
 | 컬러 찾기 | `upload-screen`, `upload-title`, `upload-dropzone`, `upload-preview`, `upload-loading`, `upload-camera`, `upload-album` |
 | 추천 | `recommend-empty`, `recommend-go-upload`, `recommend-screen`, `recommend-extracted-swatch`, `recommend-extracted-hex`, `recommend-color-{순서}`, `recommend-products-title`, `product-card-{순서}`, `product-card-name`, `product-card-price` |
 | 상품 상세 | `product-detail-screen`, `product-detail-meta`, `product-detail-name`, `product-detail-price`, `product-detail-color`, `product-add-to-cart` |
