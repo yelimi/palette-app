@@ -1,7 +1,11 @@
-import { ScrollView, View, Text, StyleSheet, useWindowDimensions } from 'react-native';
+import { useRef, useState } from 'react';
+import { ScrollView, View, Text, Pressable, StyleSheet, useWindowDimensions } from 'react-native';
 import { useRouter } from 'expo-router';
+import { Ionicons } from '@expo/vector-icons';
 import AppButton from '../../src/components/AppButton';
 import { colors, radius, shadow } from '../../src/theme';
+
+const CARD_GAP = 14;
 
 const TODAY_PALETTES = [
   { name: '봄 산책', hexes: ['#F4A79D', '#F7D9C4', '#FAF3DD', '#C8D5B9', '#8FB996'] },
@@ -14,6 +18,23 @@ export default function HomeScreen() {
   const { width } = useWindowDimensions();
   // 컬러 카드는 화면 너비에 비례해 키워서, 다음 카드가 살짝 보이게 한다
   const cardWidth = Math.round(width * 0.56);
+  const cardStep = cardWidth + CARD_GAP;
+  const paletteScroll = useRef(null);
+  const [paletteIndex, setPaletteIndex] = useState(0);
+  const lastIndex = TODAY_PALETTES.length - 1;
+
+  const goToPalette = (index) => {
+    const next = Math.max(0, Math.min(lastIndex, index));
+    paletteScroll.current?.scrollTo({ x: next * cardStep, animated: true });
+    setPaletteIndex(next);
+  };
+
+  // 손으로 넘겼을 때도 화살표 상태가 맞도록 현재 카드 위치를 계산한다 (끝까지 넘기면 마지막 카드)
+  const handlePaletteScrollEnd = (e) => {
+    const { contentOffset, contentSize, layoutMeasurement } = e.nativeEvent;
+    const atEnd = contentOffset.x + layoutMeasurement.width >= contentSize.width - 1;
+    setPaletteIndex(atEnd ? lastIndex : Math.round(contentOffset.x / cardStep));
+  };
 
   return (
     <ScrollView testID="home-screen" contentContainerStyle={styles.container}>
@@ -23,8 +44,38 @@ export default function HomeScreen() {
         <AppButton testID="home-find-color" title="사진으로 색 찾기" icon="camera-outline" onPress={() => router.push('/upload')} />
       </View>
 
-      <Text style={styles.sectionTitle}>오늘의 컬러 조합</Text>
-      <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.paletteRow}>
+      <View style={styles.sectionHeader}>
+        <Text style={styles.sectionTitle}>오늘의 컬러 조합</Text>
+        <View style={styles.arrows}>
+          <Pressable
+            testID="home-palette-prev"
+            onPress={() => goToPalette(paletteIndex - 1)}
+            disabled={paletteIndex === 0}
+            style={[styles.arrow, paletteIndex === 0 && styles.arrowDisabled]}
+            hitSlop={8}
+          >
+            <Ionicons name="chevron-back" size={20} color={colors.text} />
+          </Pressable>
+          <Pressable
+            testID="home-palette-next"
+            onPress={() => goToPalette(paletteIndex + 1)}
+            disabled={paletteIndex === lastIndex}
+            style={[styles.arrow, paletteIndex === lastIndex && styles.arrowDisabled]}
+            hitSlop={8}
+          >
+            <Ionicons name="chevron-forward" size={20} color={colors.text} />
+          </Pressable>
+        </View>
+      </View>
+      <ScrollView
+        ref={paletteScroll}
+        horizontal
+        showsHorizontalScrollIndicator={false}
+        snapToInterval={cardStep}
+        decelerationRate="fast"
+        onMomentumScrollEnd={handlePaletteScrollEnd}
+        contentContainerStyle={styles.paletteRow}
+      >
         {TODAY_PALETTES.map((palette) => (
           <View key={palette.name} testID="home-palette-card" style={[styles.paletteCard, { width: cardWidth }]}>
             <View style={[styles.paletteStripes, { height: Math.round(cardWidth * 0.7) }]}>
@@ -45,9 +96,22 @@ const styles = StyleSheet.create({
   hero: { backgroundColor: colors.surface, borderRadius: radius.lg, paddingHorizontal: 24, paddingVertical: 36, marginBottom: 40 },
   heroTitle: { fontSize: 28, fontWeight: '800', color: colors.text, lineHeight: 40 },
   heroDesc: { fontSize: 16, color: colors.subtext, lineHeight: 24, marginTop: 16, marginBottom: 32 },
-  sectionTitle: { fontSize: 20, fontWeight: '800', color: colors.text, marginBottom: 16 },
+  sectionHeader: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginBottom: 16 },
+  sectionTitle: { fontSize: 20, fontWeight: '800', color: colors.text },
+  arrows: { flexDirection: 'row' },
+  arrow: {
+    width: 36,
+    height: 36,
+    borderRadius: 18,
+    borderWidth: 1,
+    borderColor: colors.border,
+    alignItems: 'center',
+    justifyContent: 'center',
+    marginLeft: 8,
+  },
+  arrowDisabled: { opacity: 0.3 },
   paletteRow: { paddingBottom: 32 },
-  paletteCard: { marginRight: 14, backgroundColor: colors.background, borderRadius: radius.md, ...shadow },
+  paletteCard: { marginRight: CARD_GAP, backgroundColor: colors.background, borderRadius: radius.md, ...shadow },
   paletteStripes: { flexDirection: 'row', borderTopLeftRadius: radius.md, borderTopRightRadius: radius.md, overflow: 'hidden' },
   stripe: { flex: 1 },
   paletteName: { fontSize: 16, fontWeight: '700', color: colors.text, padding: 16 },
