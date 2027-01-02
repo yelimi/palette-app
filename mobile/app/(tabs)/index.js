@@ -5,6 +5,7 @@ import { Ionicons } from '@expo/vector-icons';
 import AppButton from '../../src/components/AppButton';
 import { colors, radius, shadow } from '../../src/theme';
 
+const SCREEN_PADDING = 20;
 const CARD_GAP = 14;
 
 const TODAY_PALETTES = [
@@ -16,8 +17,8 @@ const TODAY_PALETTES = [
 export default function HomeScreen() {
   const router = useRouter();
   const { width } = useWindowDimensions();
-  // 컬러 카드는 화면 너비에 비례해 키워서, 다음 카드가 살짝 보이게 한다
-  const cardWidth = Math.round(width * 0.56);
+  // 컬러 카드는 한 번에 하나씩, 화면 좌우 여백을 뺀 너비 전체로 보여 준다
+  const cardWidth = width - SCREEN_PADDING * 2;
   const cardStep = cardWidth + CARD_GAP;
   const paletteScroll = useRef(null);
   const [paletteIndex, setPaletteIndex] = useState(0);
@@ -78,7 +79,7 @@ export default function HomeScreen() {
       >
         {TODAY_PALETTES.map((palette) => (
           <View key={palette.name} testID="home-palette-card" style={[styles.paletteCard, { width: cardWidth }]}>
-            <View style={[styles.paletteStripes, { height: Math.round(cardWidth * 0.7) }]}>
+            <View style={[styles.paletteStripes, { height: Math.round(cardWidth * 0.5) }]}>
               {palette.hexes.map((hex) => (
                 <View key={hex} style={[styles.stripe, { backgroundColor: hex }]} />
               ))}
@@ -92,7 +93,7 @@ export default function HomeScreen() {
 }
 
 const styles = StyleSheet.create({
-  container: { padding: 20, paddingBottom: 40 },
+  container: { padding: SCREEN_PADDING, paddingBottom: 40 },
   hero: { backgroundColor: colors.surface, borderRadius: radius.lg, paddingHorizontal: 24, paddingVertical: 36, marginBottom: 40 },
   heroTitle: { fontSize: 28, fontWeight: '800', color: colors.text, lineHeight: 40 },
   heroDesc: { fontSize: 16, color: colors.subtext, lineHeight: 24, marginTop: 16, marginBottom: 32 },
