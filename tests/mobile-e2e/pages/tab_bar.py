@@ -1,5 +1,4 @@
 from appium.webdriver.common.appiumby import AppiumBy
-
 from pages.base_page import BasePage, by_id
 
 # 화면에 보이는 순서대로
