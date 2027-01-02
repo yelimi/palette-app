@@ -53,7 +53,7 @@ export default function UploadScreen() {
   return (
     <View testID="upload-screen" style={styles.container}>
       <Text testID="upload-title" style={styles.title}>어떤 사진의 색을 찾아볼까요?</Text>
-      <Text style={styles.desc}>옷이나 풍경처럼 색이 잘 보이는 사진일수록 정확해요.</Text>
+      <Text style={styles.desc}>색이 또렷하게 보이는 사진일수록 정확하게 찾아요.</Text>
 
       <Pressable testID="upload-dropzone" style={styles.dropzone} onPress={pickFromGallery}>
         {imageUri ? (
