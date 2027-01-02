@@ -4,6 +4,7 @@ import { Slot, useRouter, useSegments } from 'expo-router';
 import { AuthProvider, useAuth } from '../src/context/AuthContext';
 import { RecommendationProvider } from '../src/context/RecommendationContext';
 import Logo from '../src/components/Logo';
+import AppIconMark from '../src/components/AppIconMark';
 import { colors } from '../src/theme';
 
 const SPLASH_DURATION_MS = 1200;
@@ -26,7 +27,10 @@ function SplashOverlay({ onFinish }) {
 
   return (
     <Animated.View testID="splash-screen" style={[styles.splash, { width, height, opacity }]}>
-      <Logo size={52} />
+      <AppIconMark size={120} />
+      <View style={styles.splashName}>
+        <Logo size={44} showDots={false} />
+      </View>
     </Animated.View>
   );
 }
@@ -83,4 +87,5 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
   },
+  splashName: { marginTop: 24 },
 });
